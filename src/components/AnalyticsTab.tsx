@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { 
-  TrendingUp, 
-  Users, 
-  Clock, 
-  MousePointer, 
-  Download, 
-  Share2, 
+import {
+  TrendingUp,
+  Users,
+  Clock,
+  MousePointer,
+  Download,
+  Share2,
   Filter,
   Calendar,
   Package,
@@ -46,7 +46,8 @@ import {
   Twitter,
   Search,
   X,
-  Copy
+  Copy,
+  QrCode
 } from 'lucide-react';
 import QRAnalyticsOverview from './QRAnalyticsOverview';
 
