@@ -1,8 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Package } from 'lucide-react';
-import { getPageByQRCodeId, incrementQRCodeScans } from '../api/qrCodes';
+import { getPageByQRCodeId, trackQRScan } from '../api/qrCodes';
 import { loadStudioPageById } from '../api/studioPages';
+
+function getOrCreateSessionId(): string {
+  let sessionId = localStorage.getItem('qr_session_id');
+  if (!sessionId) {
+    sessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    localStorage.setItem('qr_session_id', sessionId);
+  }
+  return sessionId;
+}
+
+function generateDeviceId(): string {
+  let deviceId = localStorage.getItem('qr_device_id');
+  if (!deviceId) {
+    deviceId = `device_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    localStorage.setItem('qr_device_id', deviceId);
+  }
+  return deviceId;
+}
 
 /**
  * QR Scan Redirect Component
@@ -48,9 +66,15 @@ const QRScanRedirect: React.FC = () => {
         // 1. First check if linked to a Studio Page (Internal)
         const pageLink = await getPageByQRCodeId(qrId);
 
-        // Increment scan count regardless of destination
-        incrementQRCodeScans(qrId).catch(err => {
-          console.error('Error incrementing QR code scans:', err);
+        // Track scan event with metadata (non-blocking)
+        const sessionId = getOrCreateSessionId();
+        const deviceId = generateDeviceId();
+        trackQRScan(qrId, sessionId, {
+          deviceId,
+          userAgent: navigator.userAgent,
+          referrer: document.referrer || undefined,
+        }).catch(err => {
+          console.error('Error tracking QR code scan:', err);
         });
 
         if (pageLink && pageLink.studio_page_id) {

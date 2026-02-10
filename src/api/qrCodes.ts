@@ -328,3 +328,157 @@ export async function deleteQRCode(qrCodeId: string): Promise<void> {
 
   if (error) throw error;
 }
+
+export interface QRScanEvent {
+  id: string;
+  qr_code_id: string;
+  scanned_at: string;
+  session_id: string | null;
+  ip_address: string | null;
+  device_id: string | null;
+  user_agent: string | null;
+  referrer: string | null;
+  country: string | null;
+  city: string | null;
+  is_first_scan: boolean;
+  mobile_number: string | null;
+}
+
+export interface QRAnalytics {
+  total_scans: number;
+  unique_scanners: number;
+  first_time_scans: number;
+  repeat_scans: number;
+  scan_frequency: number;
+  frequency_bucket: 'one-time' | 'low-repeat' | 'medium-repeat' | 'high-repeat';
+}
+
+export interface QRScanTimelineData {
+  scan_date: string;
+  total_scans: number;
+  first_time_scans: number;
+  repeat_scans: number;
+  unique_scanners: number;
+}
+
+export async function trackQRScan(
+  qrCodeId: string,
+  sessionId: string,
+  metadata?: {
+    ipAddress?: string;
+    deviceId?: string;
+    userAgent?: string;
+    referrer?: string;
+    country?: string;
+    city?: string;
+  }
+): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.rpc('track_qr_scan', {
+      p_qr_code_id: qrCodeId,
+      p_session_id: sessionId,
+      p_ip_address: metadata?.ipAddress || null,
+      p_device_id: metadata?.deviceId || null,
+      p_user_agent: metadata?.userAgent || null,
+      p_referrer: metadata?.referrer || null,
+      p_country: metadata?.country || null,
+      p_city: metadata?.city || null,
+    });
+
+    if (error) {
+      console.error('Error tracking QR scan:', error);
+      return null;
+    }
+
+    return data;
+  } catch (err) {
+    console.error('Exception tracking QR scan:', err);
+    return null;
+  }
+}
+
+export async function getQRAnalytics(qrCodeId: string): Promise<QRAnalytics | null> {
+  try {
+    const { data, error } = await supabase.rpc('get_qr_analytics', {
+      p_qr_code_id: qrCodeId,
+    });
+
+    if (error) {
+      console.error('Error getting QR analytics:', error);
+      return null;
+    }
+
+    return data as QRAnalytics;
+  } catch (err) {
+    console.error('Exception getting QR analytics:', err);
+    return null;
+  }
+}
+
+export async function getQRScanTimeline(
+  qrCodeId: string,
+  days: number = 30
+): Promise<QRScanTimelineData[]> {
+  try {
+    const { data, error } = await supabase.rpc('get_qr_scan_timeline', {
+      p_qr_code_id: qrCodeId,
+      p_days: days,
+    });
+
+    if (error) {
+      console.error('Error getting QR scan timeline:', error);
+      return [];
+    }
+
+    return (data || []) as QRScanTimelineData[];
+  } catch (err) {
+    console.error('Exception getting QR scan timeline:', err);
+    return [];
+  }
+}
+
+export async function getAllQRAnalytics(): Promise<Map<string, QRAnalytics>> {
+  try {
+    const qrCodes = await getAllQRCodes();
+    const analyticsMap = new Map<string, QRAnalytics>();
+
+    await Promise.all(
+      qrCodes.map(async (qr) => {
+        const analytics = await getQRAnalytics(qr.id);
+        if (analytics) {
+          analyticsMap.set(qr.id, analytics);
+        }
+      })
+    );
+
+    return analyticsMap;
+  } catch (err) {
+    console.error('Exception getting all QR analytics:', err);
+    return new Map();
+  }
+}
+
+export async function getQRScanHistory(
+  qrCodeId: string,
+  limit: number = 100,
+  offset: number = 0
+): Promise<QRScanEvent[]> {
+  try {
+    const { data, error } = await supabase
+      .from('qr_code_scans')
+      .select('*')
+      .eq('qr_code_id', qrCodeId)
+      .order('scanned_at', { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (error) {
+      console.error('Error getting QR scan history:', error);
+      return [];
+    }
+
+    return data || [];
+  } catch (err) {
+    console.error('Exception getting QR scan history:', err);
+    return [];
+  }
+}

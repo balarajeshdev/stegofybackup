@@ -48,8 +48,10 @@ import {
   X,
   Copy
 } from 'lucide-react';
+import QRAnalyticsOverview from './QRAnalyticsOverview';
 
 const AnalyticsTab: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<'qr' | 'general'>('qr');
   const [dateRange, setDateRange] = useState('last-7-days');
   const [selectedProduct, setSelectedProduct] = useState('all');
   const [selectedCampaign, setSelectedCampaign] = useState('all');
@@ -216,16 +218,16 @@ const AnalyticsTab: React.FC = () => {
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Analytics Dashboard</h1>
           <p className="text-gray-600">Comprehensive insights into consumer behavior, engagement patterns, and performance metrics</p>
         </div>
-        
+
         <div className="flex items-center space-x-3">
-          <button 
+          <button
             onClick={() => setShowExportModal(true)}
             className="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
           >
             <Download className="w-4 h-4 mr-2" />
             Export
           </button>
-          <button 
+          <button
             onClick={() => setShowShareModal(true)}
             className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
@@ -234,6 +236,45 @@ const AnalyticsTab: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Tab Navigation */}
+      <div className="border-b border-gray-200">
+        <nav className="flex space-x-8">
+          <button
+            onClick={() => setActiveTab('qr')}
+            className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+              activeTab === 'qr'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            }`}
+          >
+            <div className="flex items-center space-x-2">
+              <QrCode className="w-5 h-5" />
+              <span>QR Code Analytics</span>
+            </div>
+          </button>
+          <button
+            onClick={() => setActiveTab('general')}
+            className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+              activeTab === 'general'
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            }`}
+          >
+            <div className="flex items-center space-x-2">
+              <BarChart3 className="w-5 h-5" />
+              <span>General Analytics</span>
+            </div>
+          </button>
+        </nav>
+      </div>
+
+      {/* Tab Content */}
+      {activeTab === 'qr' ? (
+        <QRAnalyticsOverview />
+      ) : (
+        <>
+      {/* Original Analytics Content */}
 
       {/* Global Filters */}
       <div className="bg-white rounded-lg border border-gray-200 p-6">
@@ -1005,6 +1046,8 @@ const AnalyticsTab: React.FC = () => {
           </div>
         </div>
       </div>
+        </>
+      )}
 
       {/* Export Modal */}
       {showExportModal && (
