@@ -66,6 +66,14 @@ const QRScanRedirect: React.FC = () => {
         // 1. First check if linked to a Studio Page (Internal)
         const pageLink = await getPageByQRCodeId(qrId);
 
+        // Detect scan method from URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const sourceParam = urlParams.get('source');
+        const scanMethod: 'qr_scan' | 'direct_url' | 'unknown' =
+          sourceParam === 'qr_scan' ? 'qr_scan' :
+          sourceParam === 'direct' ? 'direct_url' :
+          sourceParam ? 'unknown' : 'direct_url'; // Default to direct_url if no source param
+
         // Track scan event with metadata (non-blocking)
         const sessionId = getOrCreateSessionId();
         const deviceId = generateDeviceId();
@@ -73,6 +81,7 @@ const QRScanRedirect: React.FC = () => {
           deviceId,
           userAgent: navigator.userAgent,
           referrer: document.referrer || undefined,
+          scanMethod,
         }).catch(err => {
           console.error('Error tracking QR code scan:', err);
         });

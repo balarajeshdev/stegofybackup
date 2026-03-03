@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, TrendingUp, Users, Repeat, BarChart3, Calendar } from 'lucide-react';
-import { getQRAnalytics, getQRScanTimeline, loadQRCodeById, QRAnalytics, QRScanTimelineData, QRCode } from '../api/qrCodes';
+import { ArrowLeft, TrendingUp, Users, Repeat, BarChart3, Calendar, Eye, QrCode } from 'lucide-react';
+import { getQRAnalytics, getQRScanTimeline, loadQRCodeById, QRAnalytics, QRScanTimelineData, QRCode as QRCodeType, getQRScanMethodTimeline, QRScanMethodTimelineData } from '../api/qrCodes';
 
 interface QRAnalyticsDetailPageProps {
   qrCodeId: string;
@@ -10,7 +10,8 @@ interface QRAnalyticsDetailPageProps {
 const QRAnalyticsDetailPage: React.FC<QRAnalyticsDetailPageProps> = ({ qrCodeId, onBack }) => {
   const [analytics, setAnalytics] = useState<QRAnalytics | null>(null);
   const [timeline, setTimeline] = useState<QRScanTimelineData[]>([]);
-  const [qrCode, setQrCode] = useState<QRCode | null>(null);
+  const [methodTimeline, setMethodTimeline] = useState<QRScanMethodTimelineData[]>([]);
+  const [qrCode, setQrCode] = useState<QRCodeType | null>(null);
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState<7 | 30 | 90>(30);
 
@@ -21,14 +22,16 @@ const QRAnalyticsDetailPage: React.FC<QRAnalyticsDetailPageProps> = ({ qrCodeId,
   const loadAnalyticsData = async () => {
     setLoading(true);
     try {
-      const [analyticsData, timelineData, qrData] = await Promise.all([
+      const [analyticsData, timelineData, methodTimelineData, qrData] = await Promise.all([
         getQRAnalytics(qrCodeId),
         getQRScanTimeline(qrCodeId, timeRange),
+        getQRScanMethodTimeline(qrCodeId, timeRange),
         loadQRCodeById(qrCodeId)
       ]);
 
       setAnalytics(analyticsData);
       setTimeline(timelineData);
+      setMethodTimeline(methodTimelineData);
       setQrCode(qrData);
     } catch (error) {
       console.error('Error loading analytics:', error);
@@ -196,6 +199,100 @@ const QRAnalyticsDetailPage: React.FC<QRAnalyticsDetailPageProps> = ({ qrCodeId,
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white p-6 rounded-xl border border-gray-200">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">Scan Method Breakdown</h3>
+          <div className="space-y-4">
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center">
+                  <QrCode className="w-4 h-4 text-blue-600 mr-2" />
+                  <span className="text-sm text-gray-600">QR Code Scans</span>
+                </div>
+                <span className="text-sm font-semibold text-gray-900">
+                  {analytics.qr_scans} ({calculatePercentage(analytics.qr_scans || 0, analytics.total_scans)}%)
+                </span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-3">
+                <div
+                  className="bg-blue-600 h-3 rounded-full transition-all duration-300"
+                  style={{ width: `${calculatePercentage(analytics.qr_scans || 0, analytics.total_scans)}%` }}
+                ></div>
+              </div>
+            </div>
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center">
+                  <Eye className="w-4 h-4 text-green-600 mr-2" />
+                  <span className="text-sm text-gray-600">Direct URL Opens</span>
+                </div>
+                <span className="text-sm font-semibold text-gray-900">
+                  {analytics.direct_url_scans} ({calculatePercentage(analytics.direct_url_scans || 0, analytics.total_scans)}%)
+                </span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-3">
+                <div
+                  className="bg-green-600 h-3 rounded-full transition-all duration-300"
+                  style={{ width: `${calculatePercentage(analytics.direct_url_scans || 0, analytics.total_scans)}%` }}
+                ></div>
+              </div>
+            </div>
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center">
+                  <BarChart3 className="w-4 h-4 text-gray-600 mr-2" />
+                  <span className="text-sm text-gray-600">Unknown Source</span>
+                </div>
+                <span className="text-sm font-semibold text-gray-900">
+                  {analytics.unknown_scans} ({calculatePercentage(analytics.unknown_scans || 0, analytics.total_scans)}%)
+                </span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-3">
+                <div
+                  className="bg-gray-400 h-3 rounded-full transition-all duration-300"
+                  style={{ width: `${calculatePercentage(analytics.unknown_scans || 0, analytics.total_scans)}%` }}
+                ></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-xl border border-gray-200">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-lg font-semibold text-gray-900">Scan Method Timeline</h3>
+            <span className="text-sm text-gray-600">Last {timeRange} days</span>
+          </div>
+
+          {methodTimeline.length > 0 ? (
+            <div className="space-y-1 max-h-96 overflow-y-auto">
+              <div className="grid grid-cols-4 gap-3 text-xs font-medium text-gray-600 pb-2 border-b sticky top-0 bg-white">
+                <div>Date</div>
+                <div className="text-center">QR</div>
+                <div className="text-center">Direct</div>
+                <div className="text-right">Total</div>
+              </div>
+              {methodTimeline.map((day) => (
+                <div key={day.scan_date} className="grid grid-cols-4 gap-3 text-xs py-2 hover:bg-gray-50 rounded">
+                  <div className="text-gray-900 font-medium">
+                    {new Date(day.scan_date).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric'
+                    })}
+                  </div>
+                  <div className="text-center text-blue-600 font-semibold">{day.qr_scans}</div>
+                  <div className="text-center text-green-600 font-semibold">{day.direct_url_scans}</div>
+                  <div className="text-right text-gray-900 font-semibold">{day.total_scans}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-gray-500 text-sm">
+              No scan data available
+            </div>
+          )}
         </div>
       </div>
 

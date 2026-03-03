@@ -371,6 +371,7 @@ export async function trackQRScan(
     referrer?: string;
     country?: string;
     city?: string;
+    scanMethod?: 'qr_scan' | 'direct_url' | 'unknown';
   }
 ): Promise<string | null> {
   try {
@@ -383,6 +384,7 @@ export async function trackQRScan(
       p_referrer: metadata?.referrer || null,
       p_country: metadata?.country || null,
       p_city: metadata?.city || null,
+      p_scan_method: metadata?.scanMethod || 'unknown',
     });
 
     if (error) {
@@ -433,6 +435,36 @@ export async function getQRScanTimeline(
     return (data || []) as QRScanTimelineData[];
   } catch (err) {
     console.error('Exception getting QR scan timeline:', err);
+    return [];
+  }
+}
+
+export interface QRScanMethodTimelineData {
+  scan_date: string;
+  qr_scans: number;
+  direct_url_scans: number;
+  unknown_scans: number;
+  total_scans: number;
+}
+
+export async function getQRScanMethodTimeline(
+  qrCodeId: string,
+  days: number = 30
+): Promise<QRScanMethodTimelineData[]> {
+  try {
+    const { data, error } = await supabase.rpc('get_qr_scan_method_timeline', {
+      p_qr_code_id: qrCodeId,
+      p_days: days,
+    });
+
+    if (error) {
+      console.error('Error getting QR scan method timeline:', error);
+      return [];
+    }
+
+    return (data || []) as QRScanMethodTimelineData[];
+  } catch (err) {
+    console.error('Exception getting QR scan method timeline:', err);
     return [];
   }
 }
